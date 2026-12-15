@@ -133,32 +133,13 @@ def svg(k, cls=''):
 
 NAV = [('index.html','home','Home'),('writing.html','writing','Writing'),('projects.html','projects','Projects'),('best-design.html','design','Best Design'),('skills.html','skills','AI Skills'),('journey.html','journey','Journey')]
 
-SHORTCUT = {'home': 'H', 'writing': 'W', 'projects': 'P', 'design': 'D', 'skills': 'S', 'journey': 'J'}
+def topnav(cur):
+    links = ''.join(f'<a href="{h}"' + (' aria-current="page"' if k == cur else '') + f'>{l}</a>' for h, k, l in NAV[1:])
+    home = '<a class="name" href="index.html"' + (' aria-current="page"' if cur == 'home' else '') + '>Home</a>'
+    return f'<header class="topnav"><nav aria-label="Site">{home}<span class="links">{links}</span></nav></header>'
 
-def tip(label, keys):
-    return f'<span class="tip" aria-hidden="true"><span class="tl">{E(label)}</span>' + ''.join(f'<kbd>{k}</kbd>' for k in keys) + '</span>'
+FOOT = f'''<footer class="foot"><span>© 2026 Muzeeb Urrahaman</span><button class="thm" type="button" aria-label="Switch theme">Dark mode</button><button class="copy" type="button" data-copy="{EMAIL}" data-done="Copied">{svg("copy", "i-copy")}{svg("tick", "i-tick")}<span class="lbl" aria-live="polite">Copy email</span></button><a href="https://www.linkedin.com/in/muzeeburrahaman" rel="noopener">LinkedIn ↗</a></footer>'''
 
-def dock(cur):
-    items = []
-    for href, key, label in NAV:
-        ac = ' aria-current="page"' if key == cur else ''
-        t = tip(label, ['G', SHORTCUT[key]])
-        attrs = f'href="{href}" aria-label="{label}" aria-keyshortcuts="G {SHORTCUT[key]}" data-key="{SHORTCUT[key].lower()}"{ac}'
-        if key == 'home':
-            items.append(f'<a {attrs} class="me"><canvas aria-hidden="true"></canvas>{t}</a><span class="sep"></span>')
-        else:
-            items.append(f'<a {attrs}>{svg(key)}{t}</a>')
-    items.append('<span class="sep"></span>')
-    items.append(f'<button class="snd" type="button" aria-pressed="true" aria-keyshortcuts="M">{svg("sound-on", "on")}{svg("sound-off", "off")}{tip("Sound", ["M"])}</button>')
-    items.append(f'<button class="thm" type="button" aria-keyshortcuts="T">{svg("sun", "sun")}{svg("moon", "moon")}{tip("Theme", ["T"])}</button>')
-    return '<nav class="dock" aria-label="Site">' + ''.join(items) + '</nav>'
-
-FOOT = f'''<footer class="foot"><span>© 2026 Muzeeb Urrahaman</span><button class="copy" type="button" data-copy="{EMAIL}" data-done="Copied">{svg("copy", "i-copy")}{svg("tick", "i-tick")}<span class="lbl" aria-live="polite">Copy email</span></button><a href="https://www.linkedin.com/in/muzeeburrahaman" rel="noopener">LinkedIn ↗</a></footer>'''
-
-# Home build animation: hide the page before first paint so finished content never flashes.
-# Skipped with ?nobuild, under reduced motion, and after one full build per browser session (?build forces it).
-PREBUILD = """<script>try{var q=location.search,d=document.documentElement;if(!/nobuild/.test(q)&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(/[?&]build/.test(q)||!sessionStorage.getItem('built'))){d.classList.add('pre-build');setTimeout(function(){if(!d.classList.contains('building'))d.classList.remove('pre-build')},5000)}}catch(e){}</script>"""
-BUILD_JS = '\n<script src="assets/js/build-anim.js"></script>'
 
 import hashlib
 ASSET_V = hashlib.md5(b''.join(open(os.path.join(OUT, f), 'rb').read() for f in ('assets/css/site.css', 'assets/js/site.js', 'assets/js/portrait-dots.js'))).hexdigest()[:8]
@@ -183,19 +164,19 @@ def page(fname, key, title, desc, body, base=''):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@200;400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="assets/css/site.css?v={ASSET_V}">
-<script>try{{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>{PREBUILD if key == 'home' else ''}
+<script src="assets/js/theme.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="page">
+{topnav(key)}
 <main id="main" class="col">
 {body}
 {FOOT}
 </main>
 </div>
-{dock(key)}
 <script src="assets/js/portrait-dots.js?v={ASSET_V}"></script>
-<script src="assets/js/site.js?v={ASSET_V}"></script>{BUILD_JS if key == 'home' else ''}
+<script src="assets/js/site.js?v={ASSET_V}"></script>
 </body>
 </html>
 '''
@@ -258,19 +239,14 @@ home = f'''
   <div class="portrait" role="img" aria-label="Dot portrait of Muzeeb in a black cap. Move the pointer over it to scatter the dots."><canvas></canvas><span class="hint" aria-hidden="true"><span class="h-ptr">poke me</span><span class="h-tch">tap me</span></span></div>
 </section>
 
-<nav class="tiles" aria-label="Sections">
-  <a class="tile" href="writing.html"><span class="ic">{svg('writing')}</span><b>Writing</b><small>{len(ARTICLES)} posts</small></a>
-  <a class="tile" href="best-design.html"><span class="ic">{svg('design')}</span><b>Best Design</b><small>{len(WORKS)} works</small></a>
-  <a class="tile" href="projects.html"><span class="ic">{svg('projects')}</span><b>Projects</b><small>{len(PROJECTS)} case studies</small></a>
-</nav>
 
 <section class="sec" aria-labelledby="h-proj">
-  <div class="eyebrow" id="h-proj"><span class="n">01</span> Projects <a class="more" href="projects.html">View all {len(PROJECTS)} →</a></div>
+  <div class="eyebrow" id="h-proj">Projects <a class="more" href="projects.html">View all {len(PROJECTS)} →</a></div>
   <div class="plist">{''.join(prow(n, w, d, f'assets/img/cover/{c}.webp', u) for n, w, d, c, u in PROJECTS[:2])}</div>
 </section>
 
 <section class="sec" aria-labelledby="h-exp">
-  <div class="eyebrow" id="h-exp"><span class="n">02</span> Experience</div>
+  <div class="eyebrow" id="h-exp">Experience</div>
   <div class="rows">
     <div class="row"><div class="t"><b>Omnis AI</b><small>Product Designer / Design Engineer</small></div><span class="d">2024–2026</span></div>
     <div class="row"><div class="t"><b>LetMeGrab</b><small>UI/UX Designer & Researcher</small></div><span class="d">2023–2024</span></div>
@@ -280,12 +256,12 @@ home = f'''
 </section>
 
 <section class="sec" aria-labelledby="h-wr">
-  <div class="eyebrow" id="h-wr"><span class="n">03</span> Writing <a class="more" href="writing.html">View all {len(ARTICLES)} →</a></div>
+  <div class="eyebrow" id="h-wr">Writing <a class="more" href="writing.html">View all {len(ARTICLES)} →</a></div>
   <div class="posts">{''.join(post(a, True) for a in ARTICLES[:5])}</div>
 </section>
 
 <section class="sec" aria-labelledby="h-bd">
-  <div class="eyebrow" id="h-bd"><span class="n">04</span> Best Design <a class="more" href="best-design.html">View all {len(WORKS)} →</a></div>
+  <div class="eyebrow" id="h-bd">Best Design <a class="more" href="best-design.html">View all {len(WORKS)} →</a></div>
   <div class="grid2">
     <a class="work" href="best-design.html"><span class="im"><img src="assets/img/work/01-thumb.webp" alt="Eve Wellness mobile app screens" loading="lazy" decoding="async" width="600" height="450"></span><b>Eve Wellness</b><small>Employee mental wellness app</small></a>
     <a class="work" href="best-design.html"><span class="im"><img src="assets/img/work/21-thumb.webp" alt="Sales dashboard design" loading="lazy" decoding="async" width="600" height="450"></span><b>Sales Dashboard</b><small>Metrics, graphs and sales</small></a>
@@ -293,7 +269,7 @@ home = f'''
 </section>
 
 <section class="sec tools" aria-labelledby="h-tools">
-  <div class="eyebrow" id="h-tools"><span class="n">05</span> Tools I live in <span class="nav"><button class="prev" type="button" aria-label="Previous tools" aria-controls="tool-track">{svg("prev")}</button><button class="next" type="button" aria-label="Next tools" aria-controls="tool-track">{svg("next")}</button></span></div>
+  <div class="eyebrow" id="h-tools">Tools I live in <span class="nav"><button class="prev" type="button" aria-label="Previous tools" aria-controls="tool-track">{svg("prev")}</button><button class="next" type="button" aria-label="Next tools" aria-controls="tool-track">{svg("next")}</button></span></div>
   <div class="track" id="tool-track" tabindex="0" role="region" aria-label="Tools, scroll sideways">{''.join(tool(*t) for t in TOOLS)}</div>
 </section>
 '''
@@ -302,29 +278,29 @@ page('index.html','home','Muzeeb Urrahaman · Product Designer & Design Engineer
 # ---------------- WRITING ----------------
 years = {}
 for a in ARTICLES: years.setdefault(a[0], []).append(a)
-wr = '<header class="pagehead"><div class="eyebrow"><span class="slash">//</span> Writing<h1 class="visually-hidden">Writing</h1> <a class="more" href="https://medium.com/@Muzeebdesign" rel="noopener">Medium ↗</a></div><p class="lede">Notes on usability, research and building products people use. All published on Medium.</p></header>'
+wr = '<header class="pagehead"><div class="eyebrow">Writing<h1 class="visually-hidden">Writing</h1> <a class="more" href="https://medium.com/@Muzeebdesign" rel="noopener">Medium ↗</a></div><p class="lede">Notes on usability, research and building products people use. All published on Medium.</p></header>'
 for y in sorted(years, reverse=True):
     wr += f'<section class="year" aria-labelledby="y{y}"><span class="big" aria-hidden="true" data-y="{str(y)[2:]}"></span><h2 id="y{y}" class="badge stat year-badge">{y}</h2><div class="posts">{"".join(post(a) for a in years[y])}</div></section>'
 page('writing.html','writing','Writing · Muzeeb Urrahaman','Articles by Muzeeb Urrahaman on usability, research and product design, published on Medium.',wr)
 
 # ---------------- PROJECTS ----------------
-pr = f'''<header class="pagehead"><div class="eyebrow"><span class="slash">//</span> Projects<h1 class="visually-hidden">Projects</h1></div><p class="lede">Products, apps, brands and plugins I designed, several of them built end to end. Each one opens the full case study.</p></header>
+pr = f'''<header class="pagehead"><div class="eyebrow">Projects<h1 class="visually-hidden">Projects</h1></div><p class="lede">Products, apps, brands and plugins I designed, several of them built end to end. Each one opens the full case study.</p></header>
 <div class="plist">{''.join(prow(n, w, d, f'assets/img/cover/{c}.webp', u) for n, w, d, c, u in PROJECTS)}</div>'''
 page('projects.html','projects','Projects · Muzeeb Urrahaman','Four product design case studies: GoFully, Jobly, Assistantly and the Careway landing page.',pr)
 
 # ---------------- BEST DESIGN ----------------
 counts = {k: sum(1 for w in WORKS if w[3] == k) for k, _ in CATS}; counts['all'] = len(WORKS)
 chips = ''.join(f'<button type="button" data-filter="{k}" aria-pressed="{"true" if k == "all" else "false"}">{l}<span>{counts[k]}</span></button>' for k, l in CATS)
-bd = f'''<header class="pagehead"><div class="eyebrow"><span class="slash">//</span> Best Design<h1 class="visually-hidden">Best Design</h1></div><p class="lede">{len(WORKS)} visual works: product UI, dashboards, mobile apps, landing pages and branding. Click any piece to see it full size.</p>
+bd = f'''<header class="pagehead"><div class="eyebrow">Best Design<h1 class="visually-hidden">Best Design</h1></div><p class="lede">{len(WORKS)} visual works: product UI, dashboards, mobile apps, landing pages and branding. Click any piece to see it full size.</p>
 <div class="chips" role="group" aria-label="Filter by type">{chips}</div></header>
 <div class="grid2 works">{''.join(work(w, i) for i, w in enumerate(WORKS))}</div>'''
 page('best-design.html','design','Best Design · Muzeeb Urrahaman','A visual archive of product UI, dashboards, mobile apps, landing pages and branding by Muzeeb Urrahaman.',bd)
 
 # ---------------- JOURNEY ----------------
-jr = f'''<header class="pagehead"><div class="eyebrow"><span class="slash">//</span> Journey<h1 class="visually-hidden">Journey</h1> <a class="more dl" href="assets/files/Muzeeb-Urrahaman-Resume.pdf">{svg("download")}Download PDF</a></div>
+jr = f'''<header class="pagehead"><div class="eyebrow">Journey<h1 class="visually-hidden">Journey</h1> <a class="more dl" href="assets/files/Muzeeb-Urrahaman-Resume.pdf">{svg("download")}Download PDF</a></div>
 <p class="lede">Product Designer & Design Engineer. AI product design, SaaS and design systems. Based in Uttar Pradesh, India, open to remote and relocation.</p></header>
 <div class="stats"><div><b>4.8+</b><small>Years designing</small></div><div><b>7</b><small>AI products shipped</small></div><div><b>40%</b><small>Fewer UI inconsistencies</small></div></div>
-<section class="sec" aria-labelledby="h-jx"><div class="eyebrow" id="h-jx"><span class="n">01</span> Experience</div>
+<section class="sec" aria-labelledby="h-jx"><div class="eyebrow" id="h-jx">Experience</div>
 <div class="rows">
  <div class="row"><div class="t"><b>Omnis AI LLC</b><small>Product Designer / Design Engineer · Texas, remote</small><ul>
   <li>Led end-to-end design across 7 AI legal-tech products, from research to prototypes, with founders and engineering.</li>
@@ -338,9 +314,9 @@ jr = f'''<header class="pagehead"><div class="eyebrow"><span class="slash">//</s
  <div class="row"><div class="t"><b>Photoshooto · EngineerHUB · Kartexa</b><small>UI/UX Designer · Jr. UI/UX Designer · Design Intern</small><ul>
   <li>Web and mobile experiences across SaaS, e-commerce and consumer products.</li></ul></div><span class="d">2022–2023</span></div>
 </div></section>
-<section class="sec" aria-labelledby="h-js"><div class="eyebrow" id="h-js"><span class="n">02</span> Skills</div>
+<section class="sec" aria-labelledby="h-js"><div class="eyebrow" id="h-js">Skills</div>
 <div class="tags">{tag('UX strategy','slate')}{tag('Interaction design','sage')}{tag('Design systems','sage')}{tag('Prototyping','sage')}{tag('User research','slate')}{tag('Front-end (HTML, CSS, React)','plum')}{tag('AI-assisted workflows','amber')}{tag('0 → 1 products','sand')}</div></section>
-<section class="sec" aria-labelledby="h-jq"><div class="eyebrow" id="h-jq"><span class="n">03</span> Kind words</div>
+<section class="sec" aria-labelledby="h-jq"><div class="eyebrow" id="h-jq">Kind words</div>
 <div class="quotes">
  <blockquote class="quote"><p>“Muzeeb’s creative vision is top-notch. He keeps teams aligned and infuses craft into every product detail.”</p><footer><img src="assets/img/people/danielle-caldwell.webp" alt="" width="32" height="32" loading="lazy"><span>Danielle Caldwell<small>Product Design Lead, PatientPoint</small></span></footer></blockquote>
  <blockquote class="quote"><p>“Our speed is intense and every design challenge is met with relentless craft.”</p><footer><img src="assets/img/people/nicoletta-pizzocheri.webp" alt="" width="32" height="32" loading="lazy"><span>Nicoletta Pizzocheri<small>Lead Product Designer, Femme Palette</small></span></footer></blockquote>
@@ -529,7 +505,7 @@ def case_page(i, c):
     HERO = f'''<figure class="cs-fig cs-hero"><button type="button" class="zoom" data-full="{c["cover"]}" aria-label="Open cover image full size"><img src="{c["cover"]}" alt="{E(c["name"])} cover" width="{img_size(c["cover"])[0]}" height="{img_size(c["cover"])[1]}" decoding="async" fetchpriority="high"></button></figure>'''
     body = [f'''<header class="cs-head">
   <nav class="crumb" aria-label="Breadcrumb"><a href="projects.html">← Projects</a><span aria-hidden="true">/</span><span aria-current="page">{E(c["name"])}</span></nav>
-  <div class="eyebrow"><span class="slash">//</span> Case study {"".join(tag(t) for t in c["tags"])}<span class="more">{c["read"]} min read</span></div>
+  <div class="eyebrow">Case study {"".join(tag(t) for t in c["tags"])}<span class="more">{c["read"]} min read</span></div>
   <h1 class="cs-title">{E(c["title"])}</h1>
   <p class="cs-lead">{md(c["lede"])}</p>
 </header>
@@ -541,11 +517,11 @@ def case_page(i, c):
 {block(slug, ('links', c['links'])) if c.get('links') else ''}
 {'' if c.get('compact') else f'<nav class="sec" aria-label="Contents"><div class="eyebrow">Contents</div><div class="cs-toc">{toc}</div></nav>'}''']
     for n, (eb, h, blocks) in enumerate(c['sections'], 1):
-        body.append(f'<section class="sec cs-sec" id="s{n}" aria-labelledby="h{n}"><div class="eyebrow"><span class="n">{n:02d}</span> {E(eb)}</div>'
+        body.append(f'<section class="sec cs-sec" id="s{n}" aria-labelledby="h{n}"><div class="eyebrow">{E(eb)}</div>'
                     f'<h2 class="cs-h" id="h{n}">{E(h)}</h2>' + ''.join(block(slug, b) for b in blocks) + '</section>')
     if c.get('faq'):
         n = len(secs)
-        body.append(f'<section class="sec cs-sec" id="s{n}" aria-labelledby="h{n}"><div class="eyebrow"><span class="n">{n:02d}</span> Questions I expect</div>'
+        body.append(f'<section class="sec cs-sec" id="s{n}" aria-labelledby="h{n}"><div class="eyebrow">Questions I expect</div>'
                     f'<h2 class="cs-h visually-hidden" id="h{n}">Questions I expect</h2><div class="cs-faq">'
                     + ''.join(f'<details{" open" if j == 0 else ""}><summary>{E(q)}</summary><p>{md(a)}</p></details>' for j, (q, a) in enumerate(c['faq'])) + '</div></section>')
     nxt = [PROJECTS[(i + k) % len(PROJECTS)] for k in (1, 2)]
@@ -602,10 +578,10 @@ def skill_row(k):
             f'<span class="sk-act"><a class="btn sm" href="skills/{k["slug"]}.html">View</a>'
             f'<a class="btn sm" href="assets/skills/{k["slug"]}/{k["slug"]}.zip" download>{svg("download")}Download</a></span></div>')
 
-sk = f'''<header class="pagehead"><div class="eyebrow"><span class="slash">//</span> AI Skills <a class="more" href="{SKILL_REPO}" rel="noopener">GitHub ↗</a><h1 class="visually-hidden">AI Skills</h1></div>
+sk = f'''<header class="pagehead"><div class="eyebrow">AI Skills <a class="more" href="{SKILL_REPO}" rel="noopener">GitHub ↗</a><h1 class="visually-hidden">AI Skills</h1></div>
 <p class="lede">Claude skills I built from the reviews and checks I repeat. Each one is benchmarked against plain Claude and the closest comparable skill, free to download, and installs in one command.</p></header>
 <div class="sk-list">{''.join(skill_row(k) for k in SKILLS)}</div>
-<section class="sec" aria-labelledby="h-how"><div class="eyebrow" id="h-how"><span class="n">?</span> How to install</div>
+<section class="sec" aria-labelledby="h-how"><div class="eyebrow" id="h-how">How to install</div>
 <div class="cs-rows"><div class="cs-row"><span>01</span><div><h3>Claude Code</h3><p class="cs-p">Open a skill and copy its install command. It drops the skill into <code>~/.claude/skills/</code>.</p></div></div>
 <div class="cs-row"><span>02</span><div><h3>Claude.ai</h3><p class="cs-p">Download the .zip and upload it under Settings → Capabilities → Skills.</p></div></div>
 <div class="cs-row"><span>03</span><div><h3>Use it</h3><p class="cs-p">Ask in plain words. Each skill page lists phrases that switch it on.</p></div></div></div></section>'''
@@ -632,7 +608,7 @@ def demo_html(k):
     else:
         body = f'<pre class="sk-demo-pre">{E(d["text"])}</pre>'
     cap = f'<p class="sk-demo-cap">{md(d["caption"])}</p>' if d.get('caption') else ''
-    return f'<section class="sec" aria-labelledby="h-demo"><div class="eyebrow" id="h-demo"><span class="n">✦</span> {E(d["title"])}</div>{body}{cap}</section>'
+    return f'<section class="sec" aria-labelledby="h-demo"><div class="eyebrow" id="h-demo">{E(d["title"])}</div>{body}{cap}</section>'
 
 
 _BENCH_F = os.path.join(os.path.dirname(__file__), 'bench_results.json')
@@ -653,7 +629,7 @@ def bench_html(k):
     rows = ''.join('<tr><th scope="row">' + E(c['title']) + '</th>' + ''.join(f'<td>{c[a][0]}/{c[a][1]}</td>' if c.get(a) else '<td>–</td>' for a, _ in arms) + '</tr>' for c in b['cases'])
     changes = ''.join(f'<li>{md(x)}</li>' for x in b.get('changes', []))
     fixed = ''.join(f'<li>{md(x)}</li>' for x in b.get('fixed', []))
-    return (f'<section class="sec" aria-labelledby="h-test"><div class="eyebrow" id="h-test"><span class="n">✓</span> Benchmark</div>'
+    return (f'<section class="sec" aria-labelledby="h-test"><div class="eyebrow" id="h-test">Benchmark</div>'
             f'<p class="cs-p">{md(b["summary"])}</p>'
             f'<div class="bm" role="img" aria-label="Checks passed: ' + '; '.join(f'{l} {tot[a][0]} of {tot[a][1]}' for a, l in arms) + f'">{bars}</div>'
             f'<div class="cs-tbl" tabindex="0" role="region" aria-label="Benchmark by test case"><table><thead><tr><th scope="col">Test case</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
@@ -680,7 +656,7 @@ def output_html(k):
     imgs = ''.join(cs_img_any(f'assets/img/skills/{f}.webp', title) for f in files)
     link = OUTPUT_LINK.get(k['slug'])
     lk = f'<div class="cs-links"><a class="btn" href="{link[1]}" target="_blank" rel="noopener">{E(link[0])} ↗</a></div>' if link else ''
-    return (f'<section class="sec" aria-labelledby="h-out"><div class="eyebrow" id="h-out"><span class="n">✦</span> Real output</div>'
+    return (f'<section class="sec" aria-labelledby="h-out"><div class="eyebrow" id="h-out">Real output</div>'
             f'<h2 class="cs-h">{E(title)}</h2><p class="cs-p">{md(cap)}</p>{imgs}{lk}'
             f'<p class="cs-p bm-method">Unedited output from the benchmark run, rendered as a screenshot.</p></section>')
 
@@ -697,22 +673,22 @@ def skill_page(i, k):
     others = [SKILLS[(i + n) % len(SKILLS)] for n in (1, 2)]
     body = f'''<header class="cs-head">
 <nav class="crumb" aria-label="Breadcrumb"><a href="skills.html">← AI Skills</a><span aria-hidden="true">/</span><span aria-current="page">{E(k["name"])}</span></nav>
-<div class="eyebrow"><span class="slash">//</span> Claude skill {tag(k["category"], k["tone"])}</div>
+<div class="eyebrow">Claude skill {tag(k["category"], k["tone"])}</div>
 <h1 class="cs-title">{E(k["name"])}</h1><p class="cs-lead">{md(k["description"])}</p>
 <div class="sk-links"><a class="btn" href="assets/skills/{slug}/{slug}.zip" download>{svg("download")}Download .zip</a><a class="btn" href="#skill-md">View SKILL.md</a><a class="btn" href="{SKILL_REPO}/tree/main/{slug}" rel="noopener" target="_blank">GitHub ↗</a></div>
 </header>
 <dl class="cs-meta sk-dl">{"".join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in meta)}</dl>
 {output_html(k)}
-<section class="sec" aria-labelledby="h-who"><div class="eyebrow" id="h-who"><span class="n">01</span> Who it is for</div><p class="cs-lead">{E(k["who"])}</p></section>
-<section class="sec" aria-labelledby="h-use"><div class="eyebrow" id="h-use"><span class="n">02</span> Use cases</div><ul class="cs-list">{"".join(f"<li>{md(u)}</li>" for u in k["uses"])}</ul></section>
-<section class="sec" aria-labelledby="h-say"><div class="eyebrow" id="h-say"><span class="n">03</span> Say this to activate it</div>
+<section class="sec" aria-labelledby="h-who"><div class="eyebrow" id="h-who">Who it is for</div><p class="cs-lead">{E(k["who"])}</p></section>
+<section class="sec" aria-labelledby="h-use"><div class="eyebrow" id="h-use">Use cases</div><ul class="cs-list">{"".join(f"<li>{md(u)}</li>" for u in k["uses"])}</ul></section>
+<section class="sec" aria-labelledby="h-say"><div class="eyebrow" id="h-say">Say this to activate it</div>
 <div class="sk-says">{"".join(f'<button type="button" class="sk-say" data-copy="{E(t)}" data-done="Copied">“{E(t)}”</button>' for t in k["triggers"])}</div></section>
 {demo_html(k)}
-<section class="sec" aria-labelledby="h-inst"><div class="eyebrow" id="h-inst"><span class="n">04</span> Install</div>
+<section class="sec" aria-labelledby="h-inst"><div class="eyebrow" id="h-inst">Install</div>
 <div class="sk-code"><pre><code>{E(install)}</code></pre><button type="button" class="btn sm" data-copy="{E(install)}" data-done="Copied">{svg("copy")}<span class="lbl">Copy</span></button></div>
 <p class="cs-p">The command downloads the skill and unpacks it into <code>~/.claude/skills/</code>. No terminal? Download the .zip and upload it in Claude.ai under Settings → Capabilities → Skills.</p></section>
 {test_html}
-<section class="sec" id="skill-md" aria-labelledby="h-md"><div class="eyebrow" id="h-md"><span class="n">05</span> SKILL.md
+<section class="sec" id="skill-md" aria-labelledby="h-md"><div class="eyebrow" id="h-md">SKILL.md
 <span class="more sk-md-act"><button type="button" class="btn sm" data-copy-from="md-{slug}" data-done="Copied">{svg("copy")}<span class="lbl">Copy</span></button><a class="btn sm" href="assets/skills/{slug}/SKILL.md" download="SKILL.md">{svg("download")}Download</a></span></div>
 <pre class="sk-md" id="md-{slug}" tabindex="0">{E(text)}</pre></section>
 <section class="sec"><div class="eyebrow">More skills <a class="more" href="skills.html">All skills →</a></div><div class="sk-list">{"".join(skill_row(o) for o in others)}</div></section>'''
