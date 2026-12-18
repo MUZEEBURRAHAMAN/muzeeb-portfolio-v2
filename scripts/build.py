@@ -133,12 +133,32 @@ def svg(k, cls=''):
 
 NAV = [('index.html','home','Home'),('writing.html','writing','Writing'),('projects.html','projects','Projects'),('best-design.html','design','Best Design'),('skills.html','skills','AI Skills'),('journey.html','journey','Journey')]
 
+SHORTCUT = {'home': 'H', 'writing': 'W', 'projects': 'P', 'design': 'D', 'skills': 'S', 'journey': 'J'}
+
+def tip(label, keys):
+    return f'<span class="tip" aria-hidden="true"><span class="tl">{E(label)}</span>' + ''.join(f'<kbd>{k}</kbd>' for k in keys) + '</span>'
+
+def dock(cur):
+    """Floating bottom dock: every page, portrait for Home, hover hints with G+letter shortcuts, theme switch."""
+    items = []
+    for href, key, label in NAV:
+        ac = ' aria-current="page"' if key == cur else ''
+        t = tip(label, ['G', SHORTCUT[key]])
+        attrs = f'href="{href}" aria-label="{label}" aria-keyshortcuts="G {SHORTCUT[key]}" data-key="{SHORTCUT[key].lower()}"{ac}'
+        if key == 'home':
+            items.append(f'<a {attrs} class="me"><canvas aria-hidden="true"></canvas>{t}</a><span class="sep"></span>')
+        else:
+            items.append(f'<a {attrs}>{svg(key)}{t}</a>')
+    items.append('<span class="sep"></span>')
+    items.append(f'<button class="thm" type="button" aria-keyshortcuts="T">{svg("sun", "sun")}{svg("moon", "moon")}{tip("Theme", ["T"])}</button>')
+    return '<nav class="dock" aria-label="Site">' + ''.join(items) + '</nav>'
+
 def topnav(cur):
     links = ''.join(f'<a href="{h}"' + (' aria-current="page"' if k == cur else '') + f'>{l}</a>' for h, k, l in NAV[1:])
     home = '<a class="name" href="index.html"' + (' aria-current="page"' if cur == 'home' else '') + '>Home</a>'
     return f'<header class="topnav"><nav aria-label="Site">{home}<span class="links">{links}</span></nav></header>'
 
-FOOT = f'''<footer class="foot"><span>© 2026 Muzeeb Urrahaman</span><button class="thm" type="button" aria-label="Switch theme">Dark mode</button><button class="copy" type="button" data-copy="{EMAIL}" data-done="Copied">{svg("copy", "i-copy")}{svg("tick", "i-tick")}<span class="lbl" aria-live="polite">Copy email</span></button><a href="https://www.linkedin.com/in/muzeeburrahaman" rel="noopener">LinkedIn ↗</a></footer>'''
+FOOT = f'''<footer class="foot"><span>© 2026 Muzeeb Urrahaman</span><button class="copy" type="button" data-copy="{EMAIL}" data-done="Copied">{svg("copy", "i-copy")}{svg("tick", "i-tick")}<span class="lbl" aria-live="polite">Copy email</span></button><a href="https://www.linkedin.com/in/muzeeburrahaman" rel="noopener">LinkedIn ↗</a></footer>'''
 
 
 import hashlib
@@ -169,12 +189,12 @@ def page(fname, key, title, desc, body, base=''):
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="page">
-{topnav(key)}
 <main id="main" class="col">
 {body}
 {FOOT}
 </main>
 </div>
+{dock(key)}
 <script src="assets/js/portrait-dots.js?v={ASSET_V}"></script>
 <script src="assets/js/site.js?v={ASSET_V}"></script>
 </body>

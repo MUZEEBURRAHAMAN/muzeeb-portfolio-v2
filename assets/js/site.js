@@ -14,13 +14,31 @@
   /* ---------- theme switch ---------- */
   function initTheme() {
     const btn = document.querySelector('.thm'); if (!btn) return;
-    const sync = () => { btn.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
+    const sync = () => { const l = isDark() ? 'Light mode' : 'Dark mode'; const tl = btn.querySelector('.tl'); if (tl) tl.textContent = l; else btn.textContent = l; btn.setAttribute('aria-label', l); };
     btn.addEventListener('click', () => {
       const next = isDark() ? 'light' : 'dark';
       root.dataset.theme = next; store.set('theme', next); sync();
       dispatchEvent(new Event('themechange'));
     });
     sync();
+  }
+
+  /* ---------- keyboard shortcuts: G then a page letter, T for theme ---------- */
+  function initKeys() {
+    let pending = 0;
+    addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (document.querySelector('.lb:not([hidden]), dialog[open]')) return;
+      const k = e.key.toLowerCase();
+      if (pending && Date.now() - pending < 1200) {
+        pending = 0;
+        const a = document.querySelector(`.dock a[data-key="${k}"]`);
+        if (a) { e.preventDefault(); location.href = a.href; }
+        return;
+      }
+      if (k === 'g') { pending = Date.now(); return; }
+      if (k === 't') document.querySelector('.dock .thm')?.click();
+    });
   }
 
   /* ---------- copy email ---------- */
@@ -216,8 +234,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    initTheme(); initCopy(); initWorks(); initCarousel(); initCaseStudy();
+    initTheme(); initKeys(); initCopy(); initWorks(); initCarousel(); initCaseStudy();
     dots(document.querySelector('.portrait'));
+    dots(document.querySelector('.dock .me'), { interactive: false, fadeRows: 0 });
   });
 })();
 
